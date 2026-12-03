@@ -198,6 +198,7 @@ function svgEl(tag, attrs = {}, parent) {
 const ENV = {
   reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   fine: window.matchMedia('(pointer: fine)').matches,
+  touch: window.matchMedia('(pointer: coarse)').matches,
   mobileQuery: window.matchMedia('(max-width: 820px), (max-aspect-ratio: 4/5)'),
   get mobile() { return this.mobileQuery.matches; },
   dpr: Math.min(window.devicePixelRatio || 1, 2)
@@ -684,13 +685,19 @@ const FX = {
   resize() {
     const r = stage.getBoundingClientRect();
     this.W = r.width; this.H = r.height;
-    this.dpr = ENV.mobile ? Math.min(ENV.dpr, 1.5) : ENV.dpr;
+    this.dpr = ENV.mobile || ENV.touch ? Math.min(ENV.dpr, 1.25) : ENV.dpr;
     this.canvas.width = Math.round(this.W * this.dpr);
     this.canvas.height = Math.round(this.H * this.dpr);
     const n = ENV.mobile ? 60 : 130, band = ENV.mobile ? 0.34 : 0.2;
     this.stars = Array.from({ length: n }, () => ({ x: Math.random() * this.W, y: Math.random() * this.H * band,
       r: 0.5 + Math.random() * 1.2, ph: Math.random() * TAU, sp: 0.001 + Math.random() * 0.002 }));
-    this.pool.forEach(p => { p.x = Math.random() * this.W; p.y = Math.random() * this.H; });
+    // keep particles where they are (scaled to the new size) so nothing pops
+    const sx = this.prevW ? this.W / this.prevW : 0, sy = this.prevH ? this.H / this.prevH : 0;
+    this.pool.forEach(p => {
+      p.x = sx ? p.x * sx : Math.random() * this.W;
+      p.y = sy ? p.y * sy : Math.random() * this.H;
+    });
+    this.prevW = this.W; this.prevH = this.H;
     this.cacheRects();
   },
 
@@ -1215,7 +1222,13 @@ function bindVisibility() {
   }).observe(stage);
 
   let rt;
+  let lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener('resize', () => {
+    // Phones resize the viewport when the toolbar shows/hides. Rebuilding for
+    // that would make the scene jump, so only react to real size changes.
+    const w = window.innerWidth, h = window.innerHeight;
+    if (ENV.touch && w === lastW && Math.abs(h - lastH) < 160) return;
+    lastW = w; lastH = h;
     clearTimeout(rt);
     rt = setTimeout(() => { updateViewBox(); FX.resize(); ScrollTrigger.refresh(); }, 180);
   });
@@ -1233,6 +1246,10 @@ function boot() {
   }
   gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
   ScrollTrigger.config({ ignoreMobileResize: true });
+  // Phones: run scrolling on the JS thread so the pinned valley and the scrubbed
+  // timeline stay in sync (no jitter), and the browser toolbar doesn't collapse
+  // mid-scroll and resize the viewport.
+  if (ENV.touch) ScrollTrigger.normalizeScroll(true);
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 

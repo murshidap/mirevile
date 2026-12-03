@@ -44,7 +44,12 @@
 
 /* ---------- 2. BASE ---------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  /* no rubber-band bounce / pull-to-refresh revealing blank space */
+  overscroll-behavior: none;
+}
 body {
   margin: 0;
   background-color: var(--paper);
@@ -54,7 +59,8 @@ body {
   font-family: var(--sans);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior: none;
 }
 body.is-loading, body.is-locked { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
@@ -70,9 +76,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .loader-bar { width: min(220px, 50vw); height: 1px; background: rgba(46,74,58,.15); overflow: hidden; }
 .loader-bar span { display: block; height: 100%; width: 100%; background: #2E4A3A; transform: scaleX(0); transform-origin: left; }
 
+/* The wrapper is exactly the viewport (an oversized fixed element widens the
+   page on phones); the oversized, moving texture lives inside it. */
 .grain {
-  position: fixed; inset: -50%; z-index: 60; pointer-events: none;
-  opacity: .085;
+  position: fixed; inset: 0; z-index: 60; pointer-events: none;
+  overflow: hidden; opacity: .085;
+}
+.grain::before {
+  content: ""; position: absolute; inset: -50%;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
   animation: grain 1.2s steps(5) infinite;
   will-change: transform;
@@ -132,7 +143,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .valley { position: relative; }
 .anchor { position: absolute; top: 0; }
 .stage {
-  position: relative; width: 100%; height: 100vh; height: 100svh;
+  /* lvh = the tallest the phone viewport gets (toolbar hidden), so the scene
+     always reaches the bottom edge instead of leaving a blank strip */
+  position: relative; width: 100%; height: 100vh; height: 100lvh;
   overflow: hidden;
 }
 .scene-color { position: absolute; inset: 0; }
@@ -236,7 +249,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font-size: clamp(4.5rem, 15vw, 14rem); line-height: .95; letter-spacing: -.045em;
   font-variation-settings: "opsz" 144;
 }
-.title .char-wrap, .heading .char-wrap { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .02em .12em; margin: 0 -.02em -.12em; }
+/* Each letter rises from behind a mask. clip-path only cuts the BOTTOM edge, so
+   letters never lose their sides or tops (tight letter-spacing makes the box
+   narrower than glyphs like "e"); the bottom padding keeps descenders visible. */
+.title .char-wrap, .heading .char-wrap {
+  display: inline-block; vertical-align: top;
+  padding-bottom: .24em; margin-bottom: -.24em;
+  clip-path: inset(-1em -1em 0 -1em);
+}
+.title { white-space: nowrap; }
 .title .char, .heading .char { display: inline-block; will-change: transform; }
 .subtitle { margin: 1.1rem 0 0; font-size: clamp(.95rem, 1.4vw, 1.15rem); letter-spacing: .08em; opacity: .85; }
 
@@ -272,13 +293,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .nav-links a { display: none; }
   .progress { left: 8px; }
   .scrim { background: linear-gradient(180deg, var(--scrim) 0%, color-mix(in srgb, var(--scrim) 65%, transparent) 34%, transparent 58%); }
-  .season-copy { top: 5.5rem; transform: none; left: 1.25rem; right: 1.25rem; width: auto; }
+  .season-copy { top: max(6.5rem, 18svh); transform: none; left: 1.25rem; right: 1.25rem; width: auto; }
   .heading { font-size: clamp(3.4rem, 17vw, 5rem); }
+  .title { font-size: clamp(3.6rem, 20vw, 7rem); }
+  /* keep the hint above the phone's bottom toolbar */
+  .scroll-hint { bottom: calc(1.6rem + 100lvh - 100svh); }
     .body { font-size: .95rem; line-height: 1.6; }
   .intro-copy { padding-bottom: 30vh; }
 }
 
+/* Touch devices: drop the effects that are expensive to repaint every frame
+   while the colours morph, so season transitions stay smooth. */
+@media (pointer: coarse) {
+  .grain::before { animation: none; }
+  [data-el="caps"].snow-soft, [data-el="caps-near"].snow-soft { filter: none; }
+  .flash { mix-blend-mode: normal; background: rgba(244,248,255,.8); }
+  .aurora { mix-blend-mode: normal; filter: blur(18px); }
+  .warm-glow { display: none; }
+  .vignette { background: radial-gradient(ellipse 140% 90% at 50% 40%, transparent 60%, rgba(10,12,24,.32) 100%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .grain, .drift, .grass .clump, .sway-leaf, .shimmer path, .shadow-sway, .aurora span, .zzz text, .scroll-hint svg { animation: none !important; }
+  .grain::before, .drift, .grass .clump, .sway-leaf, .shimmer path, .shadow-sway, .aurora span, .zzz text, .scroll-hint svg { animation: none !important; }
   .fx { display: none; }
 }

@@ -302,8 +302,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .progress { left: 8px; }
   .scrim { background: linear-gradient(180deg, var(--scrim) 0%, color-mix(in srgb, var(--scrim) 65%, transparent) 34%, transparent 58%); }
   .season-copy { top: max(6.5rem, 18svh); transform: none; left: 1.25rem; right: 1.25rem; width: auto; }
-  .heading { font-size: clamp(3.4rem, 17vw, 5rem); }
-  .title { font-size: clamp(3.6rem, 20vw, 7rem); }
+  /* At phone sizes Fraunces' display cut (opsz 144, weight 300) has hairlines
+     too thin to render — the crossbar of "e" vanishes and it reads as "c".
+     A lower optical size + weight 400 keeps every stroke visible. */
+  .heading { font-size: clamp(3.4rem, 17vw, 5rem); font-weight: 400; font-variation-settings: "opsz" 48; }
+  .title { font-size: clamp(3.6rem, 20vw, 7rem); font-weight: 400; font-variation-settings: "opsz" 48; }
   /* keep the hint above the phone's bottom toolbar */
   .scroll-hint { bottom: 1.6rem; }
     .body { font-size: .95rem; line-height: 1.6; }

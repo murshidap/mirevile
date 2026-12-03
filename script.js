@@ -547,7 +547,10 @@ function buildTimeline() {
   masterST = master.scrollTrigger;
 
   // Intro → spring: the camera settles into the valley
-  master.fromTo('.scene-color', { scale: 1.06 }, { scale: 1, duration: 1.4, ease: 'power1.out' }, 0);
+  // (skipped on portrait screens, where the zoom would crop the fitted valley)
+  if (window.innerWidth / window.innerHeight >= 0.8) {
+    master.fromTo('.scene-color', { scale: 1.06 }, { scale: 1, duration: 1.4, ease: 'power1.out' }, 0);
+  }
 
   const { states, origins } = CONFIG.scene;
   T.transitions.forEach(([a, b], i) => {

@@ -1141,12 +1141,18 @@ const Sound = {
     }
   },
 
-  toggle(btn) {
+  // Sound is ON by default. Browsers only allow audio after a user gesture,
+  // so the button shows "on" from the start and the audio itself begins on the
+  // first tap / click / key press anywhere on the page.
+  wanted: true,
+
+  set(on) {
+    this.wanted = on;
+    $('.sound-btn').setAttribute('aria-pressed', String(on));
     if (!this.ctx && !this.init()) return;
-    this.on = !this.on;
-    btn.setAttribute('aria-pressed', String(this.on));
+    this.on = on;
     const t = this.ctx.currentTime;
-    if (this.on) {
+    if (on) {
       this.ctx.resume();
       this.master.gain.cancelScheduledValues(t);
       this.master.gain.setTargetAtTime(0.9, t, 0.6);
@@ -1154,6 +1160,19 @@ const Sound = {
       this.master.gain.setTargetAtTime(0, t, 0.25);
       setTimeout(() => { if (!this.on) this.ctx.suspend(); }, 900);
     }
+  },
+
+  toggle() { this.set(!this.wanted); },
+
+  autostart() {
+    $('.sound-btn').setAttribute('aria-pressed', 'true');
+    const events = ['pointerdown', 'touchend', 'keydown'];
+    const unlock = e => {
+      if (e.target.closest && e.target.closest('.sound-btn')) return; // button handles itself
+      events.forEach(ev => window.removeEventListener(ev, unlock, true));
+      if (this.wanted && !this.on) this.set(true);
+    };
+    events.forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
   }
 };
 
@@ -1222,7 +1241,8 @@ function bindUI() {
     else if (target.startsWith('season-')) scrollToSeason(+target.split('-')[1]);
     else smoothScrollTo($('#' + target).getBoundingClientRect().top + window.scrollY);
   });
-  $('.sound-btn').addEventListener('click', e => Sound.toggle(e.currentTarget));
+  $('.sound-btn').addEventListener('click', () => Sound.toggle());
+  Sound.autostart();
 }
 
 /* ==========================================================================

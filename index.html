@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  MIREVALE — One valley. Four lives.
+  A scroll-driven design study. Plain HTML/CSS/JS, no build step:
+  just open index.html in a browser.
+
+  README — REPLACING THE SVG PLACEHOLDERS WITH YOUR OWN PAINTED ARTWORK
+  ----------------------------------------------------------------------------
+  The valley is built from stacked parallax layers inside <div class="stage">.
+  Every layer is a <div class="layer" data-depth="..."> holding one inline
+  <svg viewBox="0 0 1600 900">. Each one is marked with an
+  "ARTWORK LAYER" comment below.
+
+  To swap a layer for a PNG:
+    1. Paint your layer at 1600x900 (or 3200x1800 for retina) on a transparent
+       background, keeping the same composition (tree left-centre, bridge
+       centre, cottage right, mountains behind).
+    2. Replace the <svg> inside that layer's <div> with:
+         <img src="art/spring-midground.png" alt="" class="layer-img">
+       (.layer-img is already styled: object-fit: cover, object-position: bottom)
+    3. Seasonal changes: either keep one PNG per layer per season and give
+       each <img> a data-el name (e.g. data-el="mid-autumn"), then add that
+       name to CONFIG.scene.states in script.js with an opacity per season
+       (e.g. "mid-autumn": [{opacity:0},{opacity:0},{opacity:1},{opacity:0}]),
+       or keep the SVG layers and replace only single groups (<g data-el="...">).
+    4. Colours of SVG shapes come from CSS custom properties
+       (e.g. style="fill:var(--foliage-2)"), which the scroll timeline tweens.
+       PNG layers ignore them, so crossfade PNGs per season as described in 3.
+
+  Everything editable (palettes, copy, particles, sound, element states per
+  season) lives in the CONFIG object at the top of script.js.
+  ============================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirevale</title>
+  <meta name="description" content="One valley. Four lives. A scroll-driven painted valley through four seasons.">
+  <meta name="theme-color" content="#FFF6E9">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+
+  <!-- ===================== LOADER ===================== -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader-bar"><span></span></div>
+  </div>
+
+  <!-- ===================== GLOBAL UI ===================== -->
+  <div class="cursor" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a href="#top" class="wordmark" data-scroll="top">Mirevale</a>
+    <nav class="nav-links" aria-label="Main">
+      <button class="sound-btn" type="button" aria-pressed="false" aria-label="Toggle ambient sound">
+        <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" />
+          <g class="waves"><path d="M15.5 9a4 4 0 0 1 0 6" /><path d="M18 6.5a7.5 7.5 0 0 1 0 11" /></g>
+          <g class="mute"><path d="M16 9.5l5 5M21 9.5l-5 5" /></g>
+        </svg>
+        <span>Sound</span>
+      </button>
+    </nav>
+  </header>
+
+  <div class="progress" aria-hidden="true"><span></span></div>
+
+  <main id="top">
+
+    <!-- ===================================================================
+         THE VALLEY — one pinned stage. Sections 0–4 (intro + four seasons)
+         all live here; scrolling scrubs a master timeline.
+         =================================================================== -->
+    <section id="valley" class="valley">
+      <span id="seasons" class="anchor"></span>
+      <div class="stage">
+
+        <!-- Everything painted. Masked during the intro watercolour wash. -->
+        <div class="scene-color">
+
+          <!-- ============ ARTWORK LAYER 1: SKY (gradient, sun, moon, clouds, aurora) ============ -->
+          <div class="layer layer-sky" data-depth="0.05">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="g-sky" x1="0" y1="-500" x2="0" y2="620" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" style="stop-color:var(--sky-top)" />
+                  <stop offset="0.55" style="stop-color:var(--sky-mid)" />
+                  <stop offset="1" style="stop-color:var(--sky-bottom)" />
+                </linearGradient>
+                <radialGradient id="g-sun-glow">
+                  <stop offset="0" style="stop-color:var(--sun-glow);stop-opacity:.85" />
+                  <stop offset="0.35" style="stop-color:var(--sun-glow);stop-opacity:.35" />
+                  <stop offset="1" style="stop-color:var(--sun-glow);stop-opacity:0" />
+                </radialGradient>
+                <radialGradient id="g-moon-glow">
+                  <stop offset="0" stop-color="#DCE8FF" stop-opacity=".55" />
+                  <stop offset="1" stop-color="#DCE8FF" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="g-ray" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#FFF8E6" stop-opacity=".55" />
+                  <stop offset="1" stop-color="#FFF8E6" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="g-storm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2E3946" />
+                  <stop offset="1" stop-color="#5B6B7B" />
+                </linearGradient>
+              </defs>
+
+              <rect x="-400" y="-700" width="2400" height="1700" fill="url(#g-sky)" />
+
+              <!-- Sun (lowers through the year, sets before winter) -->
+              <g data-el="sun">
+                <circle cx="1420" cy="150" r="220" fill="url(#g-sun-glow)" />
+                <circle data-line cx="1420" cy="150" r="46" style="fill:var(--sun)" />
+              </g>
+
+              <!-- Moon (winter) -->
+              <g data-el="moon">
+                <circle cx="1040" cy="130" r="150" fill="url(#g-moon-glow)" />
+                <circle cx="1040" cy="130" r="36" fill="#F4F1E6" />
+                <circle cx="1028" cy="122" r="7" fill="#E2DED0" />
+                <circle cx="1052" cy="140" r="5" fill="#E2DED0" />
+                <circle cx="1046" cy="116" r="3" fill="#E2DED0" />
+              </g>
+
+              <!-- Soft light rays -->
+              <g data-el="rays" class="rays">
+                <polygon points="1600,-60 1720,-60 820,900 640,900" fill="url(#g-ray)" />
+                <polygon points="1500,-60 1560,-60 520,900 420,900" fill="url(#g-ray)" opacity=".6" />
+                <polygon points="1760,40 1800,80 1100,900 980,900" fill="url(#g-ray)" opacity=".5" />
+              </g>
+
+              <!-- Fair-weather clouds (spring / autumn) -->
+              <g data-el="clouds-soft" class="drift drift-a" style="fill:var(--cloud)">
+                <g opacity=".9">
+                  <ellipse cx="300" cy="170" rx="120" ry="34" />
+                  <ellipse cx="250" cy="150" rx="60" ry="38" />
+                  <ellipse cx="330" cy="140" rx="70" ry="48" />
+                  <ellipse cx="390" cy="160" rx="50" ry="30" />
+                </g>
+                <g opacity=".75">
+                  <ellipse cx="860" cy="110" rx="150" ry="30" />
+                  <ellipse cx="820" cy="92" rx="70" ry="36" />
+                  <ellipse cx="900" cy="84" rx="80" ry="44" />
+                </g>
+                <g opacity=".6">
+                  <ellipse cx="1260" cy="300" rx="110" ry="22" />
+                  <ellipse cx="1230" cy="284" rx="50" ry="26" />
+                  <ellipse cx="1290" cy="280" rx="55" ry="30" />
+                </g>
+              </g>
+
+              <!-- Storm clouds (monsoon) -->
+              <g data-el="clouds-storm" class="drift drift-b">
+                <g fill="url(#g-storm)">
+                  <ellipse cx="200" cy="40" rx="420" ry="150" />
+                  <ellipse cx="800" cy="10" rx="520" ry="170" />
+                  <ellipse cx="1400" cy="50" rx="460" ry="160" />
+                </g>
+                <g fill="#4A5A6A">
+                  <ellipse cx="420" cy="170" rx="220" ry="70" />
+                  <ellipse cx="300" cy="150" rx="140" ry="80" />
+                  <ellipse cx="980" cy="190" rx="260" ry="70" />
+                  <ellipse cx="900" cy="160" rx="150" ry="80" />
+                  <ellipse cx="1080" cy="150" rx="130" ry="70" />
+                  <ellipse cx="1450" cy="200" rx="240" ry="66" />
+                  <ellipse cx="1520" cy="170" rx="140" ry="74" />
+                </g>
+                <g fill="#6B7B8A" opacity=".7">
+                  <ellipse cx="460" cy="228" rx="180" ry="26" />
+                  <ellipse cx="1010" cy="248" rx="220" ry="26" />
+                  <ellipse cx="1430" cy="258" rx="200" ry="24" />
+                </g>
+              </g>
+            </svg>
+            <!-- Aurora (winter): a blurred HTML band so the wave stays on the compositor -->
+            <div class="aurora" data-el="aurora"><span></span><span></span></div>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 2: FAR MOUNTAINS (+ snow caps, haze) ============ -->
+          <div class="layer layer-far" data-depth="0.15">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="g-haze-far" x1="0" y1="300" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" style="stop-color:var(--haze)" stop-opacity="0" />
+                  <stop offset="1" style="stop-color:var(--haze)" stop-opacity=".75" />
+                </linearGradient>
+              </defs>
+              <path data-line style="fill:var(--mtn-far)" d="M-200,640 L-200,450 C-120,420 -40,380 40,350 L110,395 C160,370 230,320 300,280 C340,300 380,340 430,385 L520,350 C580,370 640,410 700,440 L800,420 C860,430 920,445 960,450 C1040,390 1140,290 1250,225 C1330,270 1380,300 1420,320 L1480,300 C1560,330 1660,380 1800,420 L1800,640 Z" />
+              <path style="fill:var(--mtn-far-light)" d="M1250,225 C1330,270 1380,300 1420,320 L1390,420 C1340,380 1300,320 1250,225 Z" />
+              <path style="fill:var(--mtn-far-light)" d="M300,280 C340,300 380,340 430,385 L405,430 C365,380 335,330 300,280 Z" />
+              <g data-el="caps" class="snow-soft" fill="#F4F7FB">
+                <path d="M1250,225 C1222,244 1196,262 1170,281 L1194,279 L1210,293 L1231,273 L1250,289 L1268,269 L1290,281 L1312,262 C1290,250 1270,238 1250,225 Z" />
+                <path d="M300,280 C285,290 270,300 255,312 L272,310 L285,322 L300,306 L316,318 L330,304 C320,296 310,288 300,280 Z" />
+              </g>
+              <rect x="-200" y="300" width="2000" height="360" fill="url(#g-haze-far)" />
+            </svg>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 3: NEAR HILLS (+ haze) ============ -->
+          <div class="layer layer-near" data-depth="0.3">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="g-haze-near" x1="0" y1="420" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" style="stop-color:var(--haze)" stop-opacity="0" />
+                  <stop offset="1" style="stop-color:var(--haze)" stop-opacity=".55" />
+                </linearGradient>
+              </defs>
+              <path data-line style="fill:var(--mtn-near)" d="M-200,660 L-200,500 C-100,470 0,440 80,430 C150,425 200,450 260,440 C330,420 380,380 450,372 C520,380 560,420 620,450 C680,470 740,470 800,480 C880,478 980,470 1040,455 C1080,440 1120,420 1160,420 C1240,430 1300,470 1380,460 C1460,440 1520,410 1600,415 L1800,430 L1800,660 Z" />
+              <path style="fill:var(--mtn-near-light)" opacity=".7" d="M450,372 C520,380 560,420 620,450 C580,470 540,470 500,450 C480,420 470,395 450,372 Z" />
+              <path style="fill:var(--mtn-near-light)" opacity=".7" d="M1160,420 C1240,430 1300,470 1380,460 C1330,490 1260,490 1210,470 C1190,450 1180,435 1160,420 Z" />
+              <g data-el="caps-near" class="snow-soft" fill="#F4F7FB">
+                <path d="M450,372 C430,376 410,386 395,398 L412,398 L425,408 L440,394 L456,404 L470,390 L488,394 C475,384 462,376 450,372 Z" />
+              </g>
+              <rect x="-200" y="400" width="2000" height="260" fill="url(#g-haze-near)" />
+              <path data-line style="fill:var(--hill-1)" d="M-200,660 L-200,560 C0,520 200,530 380,555 C520,575 600,560 700,548 C820,535 950,540 1050,555 C1200,575 1300,540 1450,530 C1560,525 1680,540 1800,550 L1800,660 Z" />
+              <path data-line style="fill:var(--hill-2)" d="M-200,670 L-200,600 C100,575 300,590 500,600 C650,606 750,592 860,588 C980,585 1100,600 1240,598 C1400,595 1600,580 1800,590 L1800,670 Z" />
+            </svg>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 4: MIDGROUND (meadow, tree, cottage) ============ -->
+          <div class="layer layer-mid" data-depth="0.5">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="g-ground" x1="0" y1="600" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" style="stop-color:var(--meadow-far)" />
+                  <stop offset="1" style="stop-color:var(--meadow-near)" />
+                </linearGradient>
+                <!-- softens every snow edge (referenced by .snow-soft) -->
+                <filter id="f-snow-soft" x="-20%" y="-60%" width="140%" height="220%">
+                  <feGaussianBlur stdDeviation="0.9" />
+                </filter>
+                <linearGradient id="g-snow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#FFFFFF" />
+                  <stop offset="1" stop-color="#D7E3F1" />
+                </linearGradient>
+                <radialGradient id="g-window-glow">
+                  <stop offset="0" stop-color="#FFC46B" stop-opacity=".85" />
+                  <stop offset="0.3" stop-color="#FFB34D" stop-opacity=".35" />
+                  <stop offset="1" stop-color="#FFB34D" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Meadow -->
+              <path data-line fill="url(#g-ground)" d="M-200,1000 L-200,620 C100,605 400,612 700,606 C900,602 1100,606 1350,602 C1550,600 1700,606 1800,610 L1800,1000 Z" />
+              <g style="fill:var(--meadow-far)" opacity=".45">
+                <ellipse cx="300" cy="700" rx="160" ry="14" />
+                <ellipse cx="1400" cy="690" rx="200" ry="12" />
+                <ellipse cx="520" cy="760" rx="120" ry="10" />
+                <ellipse cx="1250" cy="740" rx="140" ry="10" />
+              </g>
+
+              <!-- Long shadows (stretch in autumn) -->
+              <g data-el="shadows" class="shadow-sway" fill="#1A1430">
+                <ellipse data-el="shadow-tree" cx="640" cy="686" rx="110" ry="11" />
+                <ellipse data-el="shadow-cottage" cx="1185" cy="665" rx="105" ry="9" />
+              </g>
+
+              <!-- TREE: trunk, branches, foliage, blossoms, snow -->
+              <g class="tree">
+                <path data-line style="fill:var(--trunk)" d="M624,686 C632,620 634,560 624,480 C622,470 650,468 652,480 C646,560 652,622 666,686 C650,690 638,690 624,686 Z" />
+                <g class="branches" fill="none" style="stroke:var(--trunk)" stroke-linecap="round">
+                  <path data-line stroke-width="9" d="M636,500 C620,460 590,430 560,410" />
+                  <path stroke-width="5" d="M560,410 C545,395 530,380 515,350" />
+                  <path data-line stroke-width="9" d="M640,490 C660,450 690,420 720,395" />
+                  <path stroke-width="5" d="M720,395 C740,380 750,360 760,335" />
+                  <path data-line stroke-width="8" d="M638,470 C636,430 632,390 640,330" />
+                  <path stroke-width="4" d="M640,330 C645,300 640,280 630,255" />
+                  <path stroke-width="4" d="M690,420 C720,425 760,420 790,405" />
+                  <path stroke-width="4" d="M600,440 C570,445 540,445 500,435" />
+                  <path stroke-width="3.5" d="M640,380 C610,360 590,330 585,300" />
+                  <path stroke-width="3.5" d="M640,370 C670,350 690,320 695,290" />
+                  <path stroke-width="2.5" d="M515,350 C505,335 500,320 498,305" />
+                  <path stroke-width="2.5" d="M760,335 C775,322 785,310 790,295" />
+                </g>
+                <!-- outline used only for the intro line drawing -->
+                <path data-line class="line-only" d="M480,400 C450,340 500,270 570,262 C600,225 690,225 720,262 C790,268 830,330 805,390 C820,440 760,480 700,470 C660,490 600,490 570,470 C510,475 470,450 480,400 Z" />
+                <g data-el="foliage" class="foliage"><!-- generated in script.js --></g>
+                <g data-el="blossoms" class="blossoms"><!-- generated in script.js --></g>
+                <g data-el="branch-snow" class="snow-soft"><!-- snow caps generated in script.js so they sit on each branch --></g>
+              </g>
+
+              <!-- COTTAGE -->
+              <g class="cottage">
+                <circle data-el="window-glow" class="window-glow" cx="1148" cy="615" r="120" fill="url(#g-window-glow)" />
+                <rect data-line x="1222" y="512" width="20" height="46" style="fill:var(--roof-dark)" />
+                <rect x="1217" y="506" width="30" height="8" style="fill:var(--roof-dark)" />
+                <rect data-el="chimney-top" x="1222" y="500" width="20" height="6" fill="transparent" />
+                <rect data-line x="1110" y="578" width="150" height="86" style="fill:var(--wall)" />
+                <rect x="1110" y="650" width="150" height="14" style="fill:var(--wall-shade)" />
+                <polygon data-line points="1092,586 1185,505 1278,586" style="fill:var(--roof)" />
+                <path d="M1092,586 L1278,586 L1270,595 L1100,595 Z" style="fill:var(--roof-dark)" />
+                <rect data-line x="1132" y="604" width="32" height="30" style="fill:var(--window)" />
+                <path d="M1148,604 V634 M1132,619 H1164" style="stroke:var(--wall-shade)" stroke-width="3" />
+                <rect x="1129" y="632" width="38" height="5" style="fill:var(--wall-shade)" />
+                <rect data-line x="1200" y="608" width="28" height="56" rx="2" style="fill:var(--door)" />
+                <circle cx="1222" cy="638" r="2" fill="#E3B85A" />
+                <g data-el="roof-snow" class="snow-soft" fill="#F4F7FB">
+                  <path d="M1086,590 L1185,500 L1284,590 L1272,594 C1262,584 1252,588 1242,580 C1228,572 1218,578 1204,566 L1185,550 C1170,566 1160,572 1146,576 C1132,582 1116,580 1100,594 Z" />
+                  <rect x="1215" y="501" width="34" height="8" rx="4" />
+                  <path d="M1128,636 h40 v4 h-40 Z" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 5: STREAM ============ -->
+          <div class="layer layer-stream" data-depth="0.5">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="g-stream" x1="0" y1="596" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" style="stop-color:var(--stream-far)" />
+                  <stop offset="1" style="stop-color:var(--stream-near)" />
+                </linearGradient>
+              </defs>
+              <path data-el="stream-body" data-line fill="url(#g-stream)" d="M868,600 C860,614 835,640 820,660 C800,690 760,750 720,800 C690,840 660,870 636,910 L1146,910 C1104,862 1072,822 1060,800 C1030,750 972,690 932,660 C906,640 880,616 886,600 Z" />
+              <g data-el="shimmer" class="shimmer" fill="none" style="stroke:var(--stream-hi)" stroke-linecap="round" stroke-width="2.2">
+                <path d="M872,620 C866,634 856,646 846,656" />
+                <path d="M900,690 C912,712 916,734 908,756" />
+                <path d="M800,740 C786,764 770,790 758,820" />
+                <path d="M980,770 C1000,800 1012,830 1010,866" />
+                <path d="M880,800 C890,830 888,860 878,892" />
+                <path d="M840,700 C832,716 826,728 816,744" />
+              </g>
+              <g data-el="ice">
+                <path fill="#EAF2FA" opacity=".7" d="M868,600 C860,614 835,640 820,660 C800,690 760,750 720,800 C690,840 660,870 636,910 L1146,910 C1104,862 1072,822 1060,800 C1030,750 972,690 932,660 C906,640 880,616 886,600 Z" />
+                <path fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".9" d="M760,840 L820,800 L860,812 L930,770 M880,880 L900,840 L960,830 M820,800 L800,760 M930,770 L990,790 L1030,850" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 4b: BRIDGE (sits over the stream, same depth as midground) ============ -->
+          <div class="layer layer-bridge" data-depth="0.5">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <g class="bridge">
+                <ellipse cx="875" cy="712" rx="90" ry="6" fill="#0B1A22" opacity=".18" />
+                <path data-line style="fill:var(--bridge)" d="M740,676 Q875,585 1010,676 L1010,706 L962,706 Q875,600 788,706 L740,706 Z" />
+                <path fill="none" style="stroke:var(--bridge-dark)" stroke-width="5" d="M788,706 Q875,600 962,706" />
+                <path fill="none" style="stroke:var(--bridge-dark)" stroke-width="1.6" opacity=".65" d="M800,690 L790,683 M820,668 L811,660 M846,655 L840,645 M875,652 L875,640 M904,655 L910,645 M930,668 L939,660 M950,690 L960,683 M760,690 H788 M962,690 H990" />
+                <path data-line fill="none" style="stroke:var(--bridge-dark)" stroke-width="9" stroke-linecap="round" d="M736,672 Q875,580 1014,672" />
+                <path fill="none" style="stroke:var(--bridge)" stroke-width="5" stroke-linecap="round" d="M736,669 Q875,577 1014,669" />
+                <rect x="729" y="660" width="14" height="22" rx="2" style="fill:var(--bridge-dark)" />
+                <rect x="1007" y="660" width="14" height="22" rx="2" style="fill:var(--bridge-dark)" />
+                <g data-el="bridge-snow" class="snow-soft" fill="#F4F7FB">
+                  <path d="M733,667 Q875,571 1017,667 L1017,662 Q875,566 733,662 Z" />
+                  <rect x="727" y="655" width="18" height="7" rx="3.5" />
+                  <rect x="1005" y="655" width="18" height="7" rx="3.5" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 6: FOREGROUND (darkest framing plants) ============ -->
+          <div class="layer layer-fg" data-depth="1">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform="translate(0 -46)">
+              <g class="fg-masses">
+                <path style="fill:var(--fg-1)" d="M-200,1000 L-200,760 C-120,740 -40,760 40,780 C100,770 160,790 210,810 C260,815 320,840 360,870 C380,885 400,900 410,1000 Z" />
+                <path style="fill:var(--fg-1)" d="M1800,1000 L1800,740 C1720,730 1640,750 1560,770 C1500,775 1440,800 1380,830 C1330,855 1290,880 1260,1000 Z" />
+                <g class="sway-leaf sway-1" style="fill:var(--fg-2)">
+                  <path d="M60,800 C90,700 160,640 240,616 C196,690 134,764 60,800 Z" />
+                  <path d="M20,822 C6,720 40,648 94,596 C96,690 72,764 20,822 Z" />
+                  <path d="M120,830 C190,770 260,750 330,756 C270,800 200,830 120,830 Z" />
+                </g>
+                <g class="sway-leaf sway-2" style="fill:var(--fg-2)">
+                  <path d="M1540,790 C1500,700 1440,650 1376,638 C1408,710 1468,772 1540,790 Z" />
+                  <path d="M1590,806 C1602,704 1572,630 1520,588 C1518,690 1548,762 1590,806 Z" />
+                  <path d="M1470,830 C1410,780 1350,764 1290,770 C1340,808 1400,832 1470,830 Z" />
+                </g>
+                <path style="fill:var(--fg-2)" d="M-200,1000 L-200,830 C-80,810 40,830 140,860 C220,880 280,910 300,1000 Z" />
+                <path style="fill:var(--fg-2)" d="M1800,1000 L1800,810 C1700,810 1600,840 1500,880 C1440,905 1400,940 1380,1000 Z" />
+                <path style="fill:var(--fg-1)" d="M-200,1000 L-200,892 C200,872 500,882 800,887 C1100,892 1400,874 1800,882 L1800,1000 Z" />
+              </g>
+              <g class="grass" data-el="grass"><!-- generated in script.js --></g>
+              <g data-el="fg-flowers"><!-- generated in script.js --></g>
+              <g data-el="fg-snow" class="snow-soft" fill="url(#g-snow)">
+                <path d="M-200,756 C-120,738 -40,756 40,775 C100,766 160,786 212,805 C262,812 322,838 362,866 C370,873 366,882 354,881 C318,858 266,838 214,832 C168,827 120,808 70,802 C30,800 -10,792 -60,788 C-120,784 -170,792 -200,798 Z" />
+                <path d="M1800,736 C1720,726 1640,746 1560,765 C1500,770 1440,796 1378,826 C1368,833 1373,843 1385,842 C1440,821 1500,801 1562,797 C1620,788 1700,774 1800,778 Z" />
+                <path d="M-200,890 C0,872 200,876 400,880 C600,884 700,879 800,883 C1000,889 1200,876 1400,872 C1550,869 1700,873 1800,877 L1800,914 C1600,902 1400,907 1200,905 C1000,903 900,911 700,907 C500,903 300,907 100,905 C0,904 -100,907 -200,913 Z" />
+              </g>
+            </g></svg>
+          </div>
+
+          <!-- ============ ARTWORK LAYER 7: FOX (mascot, one pose per season) + leaf pile ============ -->
+          <div class="layer layer-fox" data-depth="0.5">
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <defs>
+                <!-- Re-usable fox colours -->
+                <style>
+                  .fur{fill:#D8632A}.fur-d{fill:#A9441E}.cream{fill:#FFF1E0}.ink{fill:#2A1A14}.ink-s{stroke:#2A1A14;fill:none;stroke-linecap:round}
+                </style>
+              </defs>
+
+              <!-- Leaf pile (autumn) -->
+              <g data-el="leaf-pile" class="leaf-pile">
+                <ellipse cx="1150" cy="806" rx="86" ry="22" fill="#8E3A1E" />
+                <path d="M1066,806 C1080,770 1120,756 1150,756 C1186,756 1222,772 1236,806 Z" fill="#B9502A" />
+                <g class="pile-leaves"><!-- generated in script.js --></g>
+              </g>
+
+              <!-- Fox — Spring: asleep in the sun on the bridge -->
+              <g data-el="fox-spring" transform="translate(875 626) scale(.82)">
+                <path class="fur" data-line d="M-34,-2 C-38,-22 -10,-32 12,-30 C34,-28 44,-16 40,-2 Z" />
+                <path class="fur-d" d="M-20,-26 C-4,-32 20,-31 34,-22 C20,-24 0,-24 -20,-20 Z" />
+                <path class="fur" d="M34,-12 C58,-22 66,2 40,4 C18,6 -14,6 -30,2 C-12,-2 12,-4 30,-6 Z" />
+                <path class="cream" d="M-30,2 C-22,-2 -14,-3 -6,-3 C-12,1 -20,3 -30,2 Z" />
+                <ellipse class="fur" cx="-32" cy="-12" rx="14" ry="10" />
+                <path class="cream" d="M-40,-8 C-36,-4 -28,-3 -22,-6 C-26,-1 -36,0 -40,-8 Z" />
+                <path class="fur" d="M-42,-15 L-58,-8 L-42,-5 Z" />
+                <path class="cream" d="M-50,-8 L-58,-8 L-46,-5 Z" />
+                <circle class="ink" cx="-58" cy="-8.5" r="2" />
+                <path class="fur" d="M-36,-20 L-34,-34 L-25,-21 Z" />
+                <path class="fur" d="M-28,-21 L-21,-33 L-17,-19 Z" />
+                <path class="ink" d="M-34,-31 L-33.5,-34 L-31,-29 Z" />
+                <path class="ink-s" stroke-width="1.6" d="M-40,-13 q3,2 6,0" />
+                <g class="zzz" fill="#2E4A3A" opacity=".55" font-family="Fraunces, serif" font-style="italic">
+                  <text x="-26" y="-40" font-size="11">z</text><text x="-18" y="-52" font-size="9">z</text>
+                </g>
+              </g>
+
+              <!-- Fox — Monsoon: sheltering under the bridge on a stone -->
+              <g data-el="fox-monsoon" transform="translate(880 702)">
+                <ellipse cx="0" cy="2" rx="30" ry="8" fill="#3E4A50" />
+                <ellipse cx="-4" cy="0" rx="22" ry="5" fill="#56646B" />
+                <path class="fur" d="M-14,-2 C-30,-2 -40,-14 -32,-24 C-28,-14 -18,-10 -6,-10 Z" />
+                <path class="cream" d="M-32,-24 C-36,-20 -36,-15 -33,-12 C-31,-16 -30,-20 -32,-24 Z" />
+                <path class="fur" d="M-10,-1 C-18,-12 -14,-34 0,-40 C10,-42 16,-30 14,-18 C14,-8 12,-1 6,-1 Z" />
+                <path class="cream" d="M6,-34 C14,-28 14,-12 10,-4 C6,-8 4,-24 6,-34 Z" />
+                <rect class="ink" x="3" y="-10" width="3.6" height="10" rx="1.5" />
+                <rect class="ink" x="9" y="-10" width="3.6" height="10" rx="1.5" />
+                <ellipse class="fur" cx="6" cy="-45" rx="11" ry="9" />
+                <path class="fur" d="M14,-48 L28,-43 L14,-39 Z" />
+                <path class="cream" d="M14,-42 L28,-43 L16,-38 Z" />
+                <circle class="ink" cx="27.5" cy="-43" r="1.8" />
+                <path class="fur" d="M-1,-51 L1,-65 L8,-53 Z" />
+                <path class="fur" d="M6,-53 L12,-65 L15,-50 Z" />
+                <path class="ink" d="M1,-62 L1.5,-65 L4,-59 Z" />
+                <circle class="ink" cx="12" cy="-47" r="1.6" />
+              </g>
+
+              <!-- Fox — Autumn: leaping into the leaf pile -->
+              <g data-el="fox-autumn" transform="translate(1102 742) rotate(24)">
+                <path class="fur" d="M-28,-2 C-40,-6 -56,-14 -70,-12 C-60,-4 -46,4 -28,6 Z" />
+                <path class="cream" d="M-70,-12 C-64,-8 -60,-5 -58,-4 C-62,-9 -66,-12 -70,-12 Z" />
+                <path class="ink-s" stroke-width="4" d="M-20,5 L-40,14 M-14,6 L-32,18" />
+                <path class="ink-s" stroke-width="4" d="M20,5 L40,12 M24,3 L44,6" />
+                <ellipse class="fur" cx="0" cy="0" rx="30" ry="11" />
+                <path class="cream" d="M-10,8 C4,12 18,10 26,4 C16,6 2,7 -10,8 Z" />
+                <path class="fur-d" d="M-24,-6 C-8,-12 12,-12 26,-6 C10,-8 -8,-8 -24,-6 Z" />
+                <ellipse class="fur" cx="32" cy="-6" rx="11" ry="9" />
+                <path class="fur" d="M40,-9 L54,-4 L40,0 Z" />
+                <path class="cream" d="M40,-3 L54,-4 L42,1 Z" />
+                <circle class="ink" cx="53.5" cy="-4" r="1.8" />
+                <path class="fur" d="M24,-12 L16,-24 L30,-15 Z" />
+                <path class="fur" d="M30,-14 L26,-27 L36,-15 Z" />
+                <circle class="ink" cx="38" cy="-8" r="1.6" />
+              </g>
+
+              <!-- Fox — Winter: curled up asleep in the snow -->
+              <g data-el="fox-winter" transform="translate(1196 772) scale(.92)">
+                <ellipse cx="0" cy="2" rx="52" ry="9" fill="#C9D8EA" />
+                <path class="fur" d="M-36,0 C-40,-26 -8,-36 12,-34 C36,-32 44,-14 38,0 Z" />
+                <path class="fur-d" d="M-22,-28 C-4,-36 20,-34 32,-24 C16,-27 -4,-27 -22,-24 Z" />
+                <path fill="#F4F7FB" d="M-18,-31 C-6,-36 12,-36 24,-31 C12,-33 -4,-33 -18,-29 Z" />
+                <ellipse class="fur" cx="-24" cy="-9" rx="13" ry="10" />
+                <path class="fur" d="M-34,-12 L-46,-6 L-34,-3 Z" />
+                <circle class="ink" cx="-45.5" cy="-6" r="1.8" />
+                <path class="fur" d="M-28,-17 L-28,-30 L-19,-19 Z" />
+                <path class="fur" d="M-21,-19 L-14,-30 L-11,-17 Z" />
+                <path class="ink-s" stroke-width="1.5" d="M-32,-10 q3,2 6,0" />
+                <path class="fur" d="M36,-10 C62,-12 64,8 36,6 C10,8 -24,6 -48,0 C-30,-4 0,-4 30,-4 Z" />
+                <path class="cream" d="M-48,0 C-40,-4 -30,-5 -20,-4 C-28,0 -38,2 -48,0 Z" />
+              </g>
+            </svg>
+          </div>
+        </div><!-- /.scene-color -->
+
+        <!-- Intro line art (cloned from [data-line] shapes by script.js) -->
+        <svg class="lineart" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+
+        <!-- ============ LAYER 8: PARTICLE CANVAS (petals, rain, leaves, snow, butterflies, birds, stars) ============ -->
+        <canvas class="fx" aria-hidden="true"></canvas>
+
+        <div class="warm-glow" aria-hidden="true"></div>
+        <div class="flash" aria-hidden="true"></div>
+        <div class="vignette" aria-hidden="true"></div>
+
+        <!-- ============ LAYER 9: TEXT + UI ============ -->
+        <div class="scrim" aria-hidden="true"></div>
+        <div class="copy-layer">
+          <div class="intro-copy" data-copy="-1">
+            <h1 class="title" aria-label="Mirevale">Mirevale</h1>
+          </div>
+          <!-- Season copy blocks are rendered from CONFIG.seasons by script.js -->
+        </div>
+        <div class="scroll-hint">
+          <span>Scroll to begin</span>
+          <svg viewBox="0 0 12 40" aria-hidden="true"><path d="M6 0 V38 M1 33 L6 38 L11 33" /></svg>
+        </div>
+      </div><!-- /.stage -->
+    </section>
+
+  </main>
+
+  <!-- GSAP + ScrollTrigger + ScrollToPlugin -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollToPlugin.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

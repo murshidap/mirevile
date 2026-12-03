@@ -1,0 +1,284 @@
+/* ==========================================================================
+   MIREVALE — style.css
+   1. Palette tokens (CSS custom properties)
+   2. Base + typography
+   3. Loader, grain, cursor
+   4. Navigation, progress line
+   5. Stage + parallax layers
+   6. Ambient CSS animation (clouds, grass, shimmer, aurora)
+   7. Copy / text blocks
+   9. Responsive + reduced motion
+   ========================================================================== */
+
+/* ---------- 1. PALETTE TOKENS ----------------------------------------------
+   Per-season brand palettes (from the brief). The full scene palette lives in
+   CONFIG.seasons[*].palette in script.js, which writes these "live" variables
+   (--sky-top, --foliage-2, --text …) onto :root and tweens them on scroll.
+   The live values below are the Spring defaults, so the first paint is right. */
+:root {
+  --spring-blossom: #F6C1CC; --spring-green: #9BD17A; --spring-sky: #BFE3F2;
+  --spring-cream: #FFF6E9;   --spring-text: #2E4A3A;
+  --monsoon-green: #2F6B4F;  --monsoon-slate: #4A5A6A; --monsoon-gold: #E3B85A;
+  --monsoon-mist: #C9D6DE;   --monsoon-text: #F2F5F3;
+  --autumn-orange: #D9692B;  --autumn-rust: #A23E2A;   --autumn-honey: #F2B45C;
+  --autumn-violet: #5B3F6E;  --autumn-text: #FFF1E0;
+  --winter-snow: #F4F7FB;    --winter-ice: #A9C6DE;    --winter-navy: #1E2A44;
+  --winter-amber: #FFC46B;   --winter-text: #F4F7FB;
+
+  /* live scene tokens (Spring) */
+  --sky-top:#8FCBE8; --sky-mid:#BFE3F2; --sky-bottom:#FFF1DE; --sun:#FFF4D6; --sun-glow:#FFE9B8; --cloud:#FFFFFF;
+  --mtn-far:#A9C4D8; --mtn-far-light:#CFE0EA; --mtn-near:#8FB5A8; --mtn-near-light:#B5D2B8; --haze:#F3EEE6;
+  --hill-1:#9BD17A; --hill-2:#7DBE63; --meadow-far:#A9D884; --meadow-near:#6FAF55;
+  --trunk:#6B4A3A; --foliage-1:#5E9A4A; --foliage-2:#7DBE63; --foliage-3:#9BD17A;
+  --wall:#F4E6D0; --wall-shade:#D9C4A6; --roof:#C9705A; --roof-dark:#8E4A3C; --window:#6E8FA8; --door:#7A5240;
+  --bridge:#C9BFAE; --bridge-dark:#9C907E; --stream-far:#9FD6EE; --stream-near:#5DB4DE; --stream-hi:#FFFFFF;
+  --fg-1:#2E5A3A; --fg-2:#3E7046; --grass:#4E8A4E;
+  --text:#2E4A3A; --scrim:rgba(255,246,233,0.62); --accent:#E98AA0;
+
+  --paper: #FFF6E9;
+  --serif: "Fraunces", "Cormorant Garamond", Georgia, serif;
+  --sans: "Manrope", "Inter", system-ui, sans-serif;
+  --gutter: clamp(1.25rem, 5vw, 5.5rem);
+  --ease: cubic-bezier(.45,.05,.25,1);
+}
+
+/* ---------- 2. BASE ---------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background-color: var(--paper);
+  /* subtle paper noise */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body.is-loading, body.is-locked { overflow: hidden; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+/* ---------- 3. LOADER / GRAIN / CURSOR ---------------------------------- */
+.loader {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center;
+  background: var(--paper);
+}
+.loader-bar { width: min(220px, 50vw); height: 1px; background: rgba(46,74,58,.15); overflow: hidden; }
+.loader-bar span { display: block; height: 100%; width: 100%; background: #2E4A3A; transform: scaleX(0); transform-origin: left; }
+
+.grain {
+  position: fixed; inset: -50%; z-index: 60; pointer-events: none;
+  opacity: .085;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  animation: grain 1.2s steps(5) infinite;
+  will-change: transform;
+}
+@keyframes grain {
+  0% { transform: translate(0,0); } 20% { transform: translate(-3%,2%); } 40% { transform: translate(2%,-3%); }
+  60% { transform: translate(-2%,-1%); } 80% { transform: translate(3%,3%); } 100% { transform: translate(0,0); }
+}
+
+.cursor {
+  position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none;
+  width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  border: 1px solid var(--text);
+  transition: width .45s var(--ease), height .45s var(--ease), margin .45s var(--ease), background-color .45s var(--ease), opacity .4s;
+  opacity: 0; will-change: transform;
+}
+.cursor.is-visible { opacity: .9; }
+.cursor.is-hover { width: 44px; height: 44px; margin: -22px 0 0 -22px; background-color: color-mix(in srgb, var(--text) 12%, transparent); }
+@media (pointer: fine) {
+  body.has-cursor, body.has-cursor a, body.has-cursor button { cursor: none; }
+}
+
+/* ---------- 4. NAV / PROGRESS / DIAL ------------------------------------ */
+.nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.6rem var(--gutter);
+  color: var(--text);
+  pointer-events: none;
+}
+.nav > * { pointer-events: auto; }
+.wordmark { font-family: var(--serif); font-size: 1.45rem; font-weight: 400; letter-spacing: -.01em; }
+.nav-links { display: flex; align-items: center; gap: clamp(1.2rem, 3vw, 2.6rem); font-size: .82rem; letter-spacing: .04em; }
+.nav-links a { position: relative; opacity: .85; transition: opacity .3s; }
+.nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .5s var(--ease); }
+.nav-links a:hover { opacity: 1; }
+.nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+.sound-btn {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .5rem 1rem .5rem .8rem; border: 1px solid currentColor; border-radius: 999px;
+  font-size: .78rem; letter-spacing: .06em; transition: background-color .4s;
+}
+.sound-btn:hover { background-color: color-mix(in srgb, var(--text) 10%, transparent); }
+.sound-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sound-icon .waves { opacity: 0; transition: opacity .3s; }
+.sound-btn[aria-pressed="true"] .waves { opacity: 1; }
+.sound-btn[aria-pressed="true"] .mute { opacity: 0; }
+.sound-icon .mute { transition: opacity .3s; }
+
+.progress {
+  position: fixed; left: calc(var(--gutter) * .35); top: 22vh; bottom: 22vh; width: 1px; z-index: 40;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+.progress span { position: absolute; inset: 0; background: var(--text); transform: scaleY(0); transform-origin: top; will-change: transform; }
+
+/* ---------- 5. STAGE + LAYERS ------------------------------------------ */
+.valley { position: relative; }
+.anchor { position: absolute; top: 0; }
+.stage {
+  position: relative; width: 100%; height: 100vh; height: 100svh;
+  overflow: hidden;
+}
+.scene-color { position: absolute; inset: 0; }
+/* Intro watercolour wash: three organic radial blooms grow from the centre */
+.scene-color.is-masked {
+  --r1: 0vmax; --r2: 0vmax; --r3: 0vmax;
+  -webkit-mask-image:
+    radial-gradient(circle at 52% 58%, #000 calc(var(--r1) * .62), transparent var(--r1)),
+    radial-gradient(circle at 34% 44%, #000 calc(var(--r2) * .55), transparent var(--r2)),
+    radial-gradient(circle at 72% 50%, #000 calc(var(--r3) * .55), transparent var(--r3));
+          mask-image:
+    radial-gradient(circle at 52% 58%, #000 calc(var(--r1) * .62), transparent var(--r1)),
+    radial-gradient(circle at 34% 44%, #000 calc(var(--r2) * .55), transparent var(--r2)),
+    radial-gradient(circle at 72% 50%, #000 calc(var(--r3) * .55), transparent var(--r3));
+}
+.layer {
+  position: absolute; inset: -7% -4%;
+  will-change: transform;
+}
+.layer > svg, .layer-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.layer-img { object-fit: cover; object-position: 50% 100%; }
+.line-only { fill: none; opacity: 0; }
+.snow-soft { filter: url(#f-snow-soft); }
+
+.lineart { position: absolute; inset: -7% -4%; width: 108%; height: 114%; pointer-events: none; }
+.lineart path, .lineart rect, .lineart polygon, .lineart circle, .lineart ellipse {
+  fill: none; stroke: #2B2C27; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.flash { position: absolute; inset: 0; background: #F4F8FF; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 120% 95% at 50% 45%, transparent 55%, rgba(10,12,24,.38) 100%);
+}
+.warm-glow {
+  position: absolute; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px;
+  border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255,196,107,.42) 0%, rgba(255,170,80,.14) 38%, rgba(255,170,80,0) 70%);
+  mix-blend-mode: screen; will-change: transform, opacity;
+}
+
+/* ---------- 6. AMBIENT CSS ANIMATION ----------------------------------- */
+.drift { animation: drift 46s ease-in-out infinite alternate; }
+.drift-b { animation-duration: 30s; animation-direction: alternate-reverse; }
+@keyframes drift { from { translate: -40px 0; } to { translate: 50px 0; } }
+
+.grass .clump, .sway-leaf {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: sway var(--d, 4.5s) ease-in-out var(--dl, 0s) infinite alternate;
+}
+.sway-1 { transform-origin: 0% 100%; --d: 6s; }
+.sway-2 { transform-origin: 100% 100%; --d: 6.5s; --dl: -2s; }
+@keyframes sway { from { rotate: calc(var(--amp, 2.5deg) * -1); } to { rotate: var(--amp, 2.5deg); } }
+
+.shimmer path { stroke-dasharray: 14 46; animation: shimmer 2.6s linear infinite; }
+.shimmer path:nth-child(2n) { animation-duration: 3.4s; stroke-dasharray: 22 60; }
+.shimmer path:nth-child(3n) { animation-duration: 2.1s; }
+@keyframes shimmer { to { stroke-dashoffset: -120; } }
+
+.shadow-sway { transform-box: fill-box; transform-origin: 50% 50%; animation: shadowShift 18s ease-in-out infinite alternate; }
+@keyframes shadowShift { from { transform: skewX(-8deg); } to { transform: skewX(8deg); } }
+
+.zzz text { animation: zzz 3.6s ease-in-out infinite; }
+.zzz text:nth-child(2) { animation-delay: -1.8s; }
+@keyframes zzz { 0%,100% { opacity: .2; translate: 0 2px; } 50% { opacity: 1; translate: 2px -3px; } }
+
+.aurora {
+  position: absolute; left: -10%; right: -10%; top: 4%; height: 34%;
+  filter: blur(26px); opacity: 0; pointer-events: none; mix-blend-mode: screen;
+}
+.aurora span {
+  position: absolute; inset: 20% 0; border-radius: 50%;
+  background: linear-gradient(90deg, transparent 0%, rgba(110,255,190,.55) 22%, rgba(140,120,255,.5) 52%, rgba(90,240,200,.45) 74%, transparent 100%);
+  transform: skewY(-6deg) scaleY(.35);
+  animation: aurora 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.aurora span:nth-child(2) { inset: 34% -8%; opacity: .7; animation-duration: 22s; animation-delay: -6s; background: linear-gradient(90deg, transparent, rgba(170,110,255,.5) 30%, rgba(110,255,200,.4) 65%, transparent); }
+@keyframes aurora {
+  0%   { transform: translateX(-4%) skewY(-6deg) scaleY(.32); }
+  50%  { transform: translateX(3%) skewY(4deg) scaleY(.5); }
+  100% { transform: translateX(-2%) skewY(-2deg) scaleY(.38); }
+}
+
+/* ---------- 7. COPY ---------------------------------------------------- */
+.scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, var(--scrim) 0%, color-mix(in srgb, var(--scrim) 55%, transparent) 30%, transparent 58%);
+}
+.copy-layer { position: absolute; inset: 0; pointer-events: none; color: var(--text); }
+.copy-layer a, .copy-layer button { pointer-events: auto; }
+
+.intro-copy {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding-bottom: 14vh;
+}
+.title {
+  margin: 0; font-family: var(--serif); font-weight: 300;
+  font-size: clamp(4.5rem, 15vw, 14rem); line-height: .95; letter-spacing: -.045em;
+  font-variation-settings: "opsz" 144;
+}
+.title .char-wrap, .heading .char-wrap { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .02em .12em; margin: 0 -.02em -.12em; }
+.title .char, .heading .char { display: inline-block; will-change: transform; }
+.subtitle { margin: 1.1rem 0 0; font-size: clamp(.95rem, 1.4vw, 1.15rem); letter-spacing: .08em; opacity: .85; }
+
+.season-copy {
+  position: absolute; left: var(--gutter); top: 50%; transform: translateY(-50%);
+  width: min(38rem, 46vw);
+  visibility: hidden;
+}
+.label {
+  margin: 0 0 1.1rem; font-family: var(--sans); font-size: .75rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .2em; opacity: .7;
+}
+.heading {
+  margin: 0; font-family: var(--serif); font-weight: 300;
+  font-size: clamp(4rem, 10vw, 9rem); line-height: 1; letter-spacing: -.035em;
+  font-variation-settings: "opsz" 144;
+  white-space: nowrap;
+}
+.body { margin: 1.4rem 0 0; max-width: 38ch; font-size: 1rem; line-height: 1.7; opacity: .92; }
+
+.scroll-hint {
+  position: absolute; left: 50%; bottom: 2.2rem; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: .7rem;
+  font-size: .7rem; letter-spacing: .22em; text-transform: uppercase; color: var(--text);
+  opacity: 0; pointer-events: none;
+}
+.scroll-hint svg { width: 12px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(6px); } }
+
+/* ---------- 9. RESPONSIVE --------------------------------------------- */
+@media (max-width: 820px), (max-aspect-ratio: 4/5) {
+  .nav { padding: 1.1rem 1.25rem; }
+  .nav-links a { display: none; }
+  .progress { left: 8px; }
+  .scrim { background: linear-gradient(180deg, var(--scrim) 0%, color-mix(in srgb, var(--scrim) 65%, transparent) 34%, transparent 58%); }
+  .season-copy { top: 5.5rem; transform: none; left: 1.25rem; right: 1.25rem; width: auto; }
+  .heading { font-size: clamp(3.4rem, 17vw, 5rem); }
+    .body { font-size: .95rem; line-height: 1.6; }
+  .intro-copy { padding-bottom: 30vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .drift, .grass .clump, .sway-leaf, .shimmer path, .shadow-sway, .aurora span, .zzz text, .scroll-hint svg { animation: none !important; }
+  .fx { display: none; }
+}

@@ -504,6 +504,22 @@ function finishIntro() {
    ========================================================================== */
 let master, masterST;
 
+/* Snap points (timeline progress 0–1): the intro, then each season at rest */
+const SNAPS = [0, ...CONFIG.timeline.centers.map(c => c / CONFIG.timeline.units)];
+const nearestSnap = v => SNAPS.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(SNAPS[best] - v) ? i : best), 0);
+let swipeFrom = null; // snap index where the current touch began
+
+function swipeSnap(value) {
+  const from = swipeFrom ?? nearestSnap(value);
+  const nudge = 0.015; // a small drag is enough to move on
+  let i = from;
+  if (value > SNAPS[from] + nudge) i = from + 1;
+  else if (value < SNAPS[from] - nudge) i = from - 1;
+  i = clamp(i, 0, SNAPS.length - 1);
+  swipeFrom = null;
+  return SNAPS[i];
+}
+
 function buildTimeline() {
   const T = CONFIG.timeline;
   applySeasonInstant(0);
@@ -516,7 +532,16 @@ function buildTimeline() {
       end: () => '+=' + window.innerHeight * T.pinLength,
       pin: stage,
       scrub: ENV.reduced ? true : 1.1,
-      invalidateOnRefresh: true
+      invalidateOnRefresh: true,
+      // Phones: one swipe = one season. However hard the flick, the valley
+      // settles on the next (or previous) season instead of flying past it.
+      snap: ENV.touch ? {
+        snapTo: swipeSnap,
+        inertia: false,
+        duration: { min: 0.6, max: 1.3 },
+        delay: 0.05,
+        ease: 'power2.inOut'
+      } : false
     }
   });
   masterST = master.scrollTrigger;
@@ -642,9 +667,23 @@ function updateParallax() {
 }
 
 /* Mobile: re-frame the same composition for portrait screens */
+/* Portrait screens: fit the whole valley (tree, bridge, cottage and the
+   foreground) across the width, keep its base on the bottom edge, and let the
+   sky grow upward to fill the rest of the screen. */
+const PORTRAIT_FIT = { x0: 445, x1: 1300, bottom: 900 }; // valley region that must stay visible
+const LAYER_BLEED_PORTRAIT = 0.02;                         // matches the CSS inset on portrait
 function updateViewBox() {
-  const portrait = window.innerWidth / window.innerHeight < 0.8;
-  const vb = portrait ? '520 -520 720 1420' : '0 0 1600 900';
+  const w = stage.clientWidth || window.innerWidth, h = stage.clientHeight || window.innerHeight;
+  const aspect = w / h;
+  let vb = '0 0 1600 900';
+  if (aspect < 0.8) {
+    const k = 1 + LAYER_BLEED_PORTRAIT * 2;               // layer box is this much bigger than the screen
+    const vbW = (PORTRAIT_FIT.x1 - PORTRAIT_FIT.x0) * k;
+    const vbH = vbW / aspect;
+    const x = (PORTRAIT_FIT.x0 + PORTRAIT_FIT.x1) / 2 - vbW / 2;
+    const y = PORTRAIT_FIT.bottom + vbH * (LAYER_BLEED_PORTRAIT / k) - vbH;
+    vb = `${x.toFixed(1)} ${y.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}`;
+  }
   $$('.scene-color > .layer > svg, .stage > .lineart').forEach(s => s.setAttribute('viewBox', vb));
 }
 
@@ -1249,7 +1288,18 @@ function boot() {
   // Phones: run scrolling on the JS thread so the pinned valley and the scrubbed
   // timeline stay in sync (no jitter), and the browser toolbar doesn't collapse
   // mid-scroll and resize the viewport.
-  if (ENV.touch) ScrollTrigger.normalizeScroll(true);
+  if (ENV.touch) {
+    ScrollTrigger.normalizeScroll({
+      allowNestedScroll: true,
+      lockAxis: true,
+      // damp flick momentum so a fast swipe glides instead of shooting off
+      momentum: self => Math.min(0.5, Math.abs(self.velocityY) / 4000)
+    });
+    // remember which season a swipe starts from (see swipeSnap)
+    window.addEventListener('touchstart', () => {
+      if (masterST) swipeFrom = nearestSnap(masterST.progress);
+    }, { passive: true, capture: true });
+  }
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 
